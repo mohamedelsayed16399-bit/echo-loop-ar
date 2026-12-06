@@ -603,10 +603,11 @@ const EDC={'#':'#2c3290','X':'#ff4d6d','S':'#7df9ff','E':'#06d6a0','a':'#ff4d6d'
 let edg=null,edsel='#',edDown=false;
 function edBlank(){const g=[];for(let r=0;r<ROWS;r++){const row=[];for(let c=0;c<COLS;c++)row.push((r===0||r===ROWS-1||c===0||c===COLS-1)?'#':'.');g.push(row)}g[9][1]='S';g[9][18]='E';return g}
 function edEncode(g){let o='',prev='',n=0;for(let r=1;r<ROWS;r++)for(let c=1;c<COLS-1;c++){const ch=g[r][c];if(ch===prev)n++;else{if(prev)o+=(n>1?n:'')+prev;prev=ch;n=1}}o+=(n>1?n:'')+prev;return 'EC1-'+btoa(o).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
-function edDecode(code){code=(code||'').trim();const m=code.match(/EC1-([A-Za-z0-9_-]+)/);if(!m)return null;let raw;try{raw=atob(m[1].replace(/-/g,'+').replace(/_/g,'/'))}catch(e){return null}
- const flat=[];const re=/(\d*)(.)/g;let x;while((x=re.exec(raw))){const k=x[1]?parseInt(x[1],10):1;if(k>400)return null;for(let i=0;i<k;i++)flat.push(x[2])}
+function edDecode(code){code=(code||'').trim();const m=code.match(/EC1-([A-Za-z0-9_-]+)/);if(!m||m[1].length>512)return null;let raw;try{raw=atob(m[1].replace(/-/g,'+').replace(/_/g,'/'))}catch(e){return null}
+ if(/[^0-9.#XSEaAcZ^G><bBYW]/.test(raw))return null;
+ const flat=[];const re=/(\d*)(.)/g;let x;while((x=re.exec(raw))){const k=x[1]?parseInt(x[1],10):1;if(k>400||flat.length+k>10*(COLS-2))return null;for(let i=0;i<k;i++)flat.push(x[2])}
  if(flat.length!==10*(COLS-2))return null;const g=edBlank();let i=0;for(let r=1;r<ROWS;r++)for(let c=1;c<COLS-1;c++){const ch=flat[i++];if(!'.#XSEaAcZ^G><bBYW'.includes(ch))return null;g[r][c]=ch}
- g[9][1]==='S'||0;return g}
+ return g}
 function edCheck(g){let S=0,E=0;for(const row of g)for(const ch of row){if(ch==='S')S++;if(ch==='E')E++}if(S!==1)return 'لازم بداية واحدة (S)';if(E!==1)return 'لازم بوابة واحدة (E)';return ''}
 function edDraw(){const x=$('edcv').getContext('2d');x.clearRect(0,0,W,H);x.fillStyle='#0b0d24';x.fillRect(0,0,W,H);x.font='bold 18px system-ui';x.textAlign='center';x.textBaseline='middle';
  for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){const ch=edg[r][c];x.strokeStyle='rgba(90,100,255,.25)';x.strokeRect(c*TS+.5,r*TS+.5,TS-1,TS-1);if(ch!=='.'){x.fillStyle=EDC[ch]||'#fff';if(ch==='#'||ch==='>'||ch==='<')x.fillRect(c*TS+1,r*TS+1,TS-2,TS-2);else{x.globalAlpha=.35;x.fillRect(c*TS+3,r*TS+3,TS-6,TS-6);x.globalAlpha=1}
